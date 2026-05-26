@@ -13,7 +13,6 @@ class OrderDetailModel {
         $this->conn = $db;
     }
 
-    // Thêm chi tiết đơn hàng
     public function addOrderDetail($order_id, $product_id, $quantity, $price) {
         $query = "INSERT INTO " . $this->table_name . " (order_id, product_id, quantity, price) VALUES (:order_id, :product_id, :quantity, :price)";
         $stmt = $this->conn->prepare($query);
@@ -24,7 +23,6 @@ class OrderDetailModel {
         return $stmt->execute();
     }
 
-    // Lấy chi tiết đơn hàng theo order_id
     public function getOrderDetails($order_id) {
         $query = "SELECT od.*, p.name as product_name FROM " . $this->table_name . " od LEFT JOIN product p ON od.product_id = p.id WHERE od.order_id = :order_id";
         $stmt = $this->conn->prepare($query);

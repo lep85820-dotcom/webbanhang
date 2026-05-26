@@ -15,7 +15,6 @@ class OrderModel {
         $this->conn = $db;
     }
 
-    // Tạo đơn hàng mới
     public function createOrder($name, $phone, $address, $total_amount) {
         $query = "INSERT INTO " . $this->table_name . " (name, phone, address, total_amount, created_at, status) VALUES (:name, :phone, :address, :total_amount, NOW(), 'pending')";
         $stmt = $this->conn->prepare($query);
@@ -29,7 +28,6 @@ class OrderModel {
         return false;
     }
 
-    // Lấy đơn hàng theo ID
     public function getOrderById($id) {
         $query = "SELECT * FROM " . $this->table_name . " WHERE id = :id";
         $stmt = $this->conn->prepare($query);
@@ -38,7 +36,6 @@ class OrderModel {
         return $stmt->fetch(PDO::FETCH_OBJ);
     }
 
-    // Lấy tất cả đơn hàng
     public function getAllOrders() {
         $query = "SELECT * FROM " . $this->table_name . " ORDER BY created_at DESC";
         $stmt = $this->conn->prepare($query);
@@ -46,7 +43,6 @@ class OrderModel {
         return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 
-    // Cập nhật trạng thái đơn hàng
     public function updateOrderStatus($id, $status) {
         $query = "UPDATE " . $this->table_name . " SET status = :status WHERE id = :id";
         $stmt = $this->conn->prepare($query);

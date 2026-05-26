@@ -17,15 +17,11 @@ class ProductController {
         $this->orderDetailModel = new OrderDetailModel($this->db);
     }
 
-    // ==================== CHỨC NĂNG SẢN PHẨM (BÀI 2) ====================
-
-    // Hiển thị danh sách sản phẩm
     public function list() {
         $products = $this->productModel->getProducts();
         include 'app/views/product/list.php';
     }
 
-    // Hiển thị chi tiết sản phẩm
     public function show($id) {
         $product = $this->productModel->getProductById($id);
         if ($product) {
@@ -35,7 +31,6 @@ class ProductController {
         }
     }
 
-    // Thêm sản phẩm mới
     public function add() {
         $errors = [];
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -47,7 +42,6 @@ class ProductController {
                 $category_id = null;
             }
 
-            // Xử lý upload hình ảnh
             $image = '';
             if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
                 $target_dir = 'uploads/';
@@ -70,7 +64,6 @@ class ProductController {
         include 'app/views/product/add.php';
     }
 
-    // Sửa sản phẩm
     public function edit($id) {
         $product = $this->productModel->getProductById($id);
         if (!$product) {
@@ -87,7 +80,6 @@ class ProductController {
                 $category_id = null;
             }
 
-            // Xử lý upload hình ảnh
             $image = $product->image;
             if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
                 $target_dir = 'uploads/';
@@ -110,32 +102,25 @@ class ProductController {
         include 'app/views/product/edit.php';
     }
 
-    // Xóa sản phẩm
     public function delete($id) {
         $this->productModel->deleteProduct($id);
         header('Location: /webbanhang/Product/list');
         exit();
     }
 
-    // ==================== CHỨC NĂNG GIỎ HÀNG (BÀI 3) ====================
-
-    // Thêm sản phẩm vào giỏ hàng
     public function addToCart($id) {
         $product = $this->productModel->getProductById($id);
         if (!$product) {
             die('Không tìm thấy sản phẩm.');
         }
 
-        // Khởi tạo giỏ hàng nếu chưa có
         if (!isset($_SESSION['cart'])) {
             $_SESSION['cart'] = [];
         }
 
-        // Nếu sản phẩm đã có trong giỏ hàng thì tăng số lượng
         if (isset($_SESSION['cart'][$id])) {
             $_SESSION['cart'][$id]['quantity']++;
         } else {
-            // Thêm sản phẩm mới vào giỏ hàng
             $_SESSION['cart'][$id] = [
                 'name' => $product->name,
                 'price' => $product->price,
@@ -148,13 +133,11 @@ class ProductController {
         exit();
     }
 
-    // Hiển thị giỏ hàng
     public function cart() {
         $cart = $_SESSION['cart'] ?? [];
         include 'app/views/product/cart.php';
     }
 
-    // Cập nhật số lượng sản phẩm trong giỏ hàng
     public function updateCart() {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $id = $_POST['id'] ?? null;
@@ -172,7 +155,6 @@ class ProductController {
         exit();
     }
 
-    // Xóa sản phẩm khỏi giỏ hàng
     public function removeFromCart($id) {
         if (isset($_SESSION['cart'][$id])) {
             unset($_SESSION['cart'][$id]);
@@ -181,7 +163,6 @@ class ProductController {
         exit();
     }
 
-    // Hiển thị trang thanh toán
     public function checkout() {
         $cart = $_SESSION['cart'] ?? [];
         if (empty($cart)) {
@@ -191,7 +172,6 @@ class ProductController {
         include 'app/views/product/checkout.php';
     }
 
-    // Xử lý thanh toán
     public function processCheckout() {
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             $name = $_POST['name'] ?? '';
@@ -205,17 +185,14 @@ class ProductController {
                 exit();
             }
 
-            // Tính tổng tiền
             $total_amount = 0;
             foreach ($cart as $item) {
                 $total_amount += $item['price'] * $item['quantity'];
             }
 
-            // Tạo đơn hàng (luôn tạo ở DB trước)
             $order_id = $this->orderModel->createOrder($name, $phone, $address, $total_amount);
 
             if ($order_id) {
-                // Thêm chi tiết đơn hàng
                 foreach ($cart as $product_id => $item) {
                     $this->orderDetailModel->addOrderDetail(
                         $order_id,
@@ -226,23 +203,20 @@ class ProductController {
                 }
 
                 if ($payment_method === 'momo') {
-                    // Cấu hình kết nối MoMo Sandbox
                     $endpoint = "https://test-payment.momo.vn/v2/gateway/api/create";
                     $partnerCode = "MOMOBKUN20180529";
                     $accessKey = "klm05TvNBzhg7h7j";
                     $secretKey = "at67qH6mk8w5Y1nAyMoYKMWACiEi2bsa";
 
-                    // Tham số gửi lên MoMo
                     $orderInfo = "Thanh toan don hang #" . $order_id . " tai Web Ban Hang";
                     $redirectUrl = "http://localhost:8080/webbanhang/Product/momoReturn";
                     $ipnUrl = "http://localhost:8080/webbanhang/Product/momoIpn";
                     $amount = strval(intval($total_amount));
-                    $orderId = strval($order_id) . "_" . time(); // Unique order ID
+                    $orderId = strval($order_id) . "_" . time();
                     $requestId = strval($order_id) . "_" . time();
                     $requestType = "captureWallet";
                     $extraData = "";
 
-                    // Tạo signature
                     $rawHash = "accessKey=" . $accessKey .
                                "&amount=" . $amount .
                                "&extraData=" . $extraData .
@@ -256,7 +230,6 @@ class ProductController {
 
                     $signature = hash_hmac("sha256", $rawHash, $secretKey);
 
-                    // Payload JSON
                     $data = [
                         'partnerCode' => $partnerCode,
                         'partnerName' => "Web Ban Hang Test",
@@ -273,7 +246,6 @@ class ProductController {
                         'signature' => $signature
                     ];
 
-                    // Sử dụng cURL gọi API MoMo
                     $ch = curl_init($endpoint);
                     curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "POST");
                     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
@@ -291,7 +263,6 @@ class ProductController {
                     $jsonResult = json_decode($result, true);
 
                     if (isset($jsonResult['payUrl'])) {
-                        // Redirect sang cổng MoMo Sandbox
                         header('Location: ' . $jsonResult['payUrl']);
                         exit();
                     } else {
@@ -300,7 +271,6 @@ class ProductController {
                         exit();
                     }
                 } else {
-                    // COD - Thanh toán thành công thông thường
                     unset($_SESSION['cart']);
                     header('Location: /webbanhang/Product/orderConfirmation');
                     exit();
@@ -311,7 +281,6 @@ class ProductController {
         }
     }
 
-    // Tiếp nhận phản hồi từ MoMo khi khách hàng thanh toán xong
     public function momoReturn() {
         $partnerCode = $_GET['partnerCode'] ?? '';
         $orderId = $_GET['orderId'] ?? '';
@@ -329,7 +298,6 @@ class ProductController {
 
         $secretKey = "at67qH6mk8w5Y1nAyMoYKMWACiEi2bsa";
 
-        // Tái tạo raw signature để đối chiếu bảo mật
         $rawHash = "accessKey=klm05TvNBzhg7h7j" .
                    "&amount=" . $amount .
                    "&extraData=" . $extraData .
@@ -350,26 +318,17 @@ class ProductController {
 
         $mySignature = hash_hmac("sha256", $rawHash, $secretKey);
 
-        // Lấy ID đơn hàng thực tế
         $parts = explode('_', $orderId);
         $real_order_id = intval($parts[0]);
 
         if ($resultCode == 0) {
-            // Cập nhật trạng thái đơn hàng thành 'processing' (Đã thanh toán)
             $this->orderModel->updateOrderStatus($real_order_id, 'processing');
-
-            // Xóa giỏ hàng
             unset($_SESSION['cart']);
-
-            // Lưu thông báo thành công
             $_SESSION['momo_success'] = "Thanh toán qua ví MoMo thành công cho đơn hàng #$real_order_id!";
             header('Location: /webbanhang/Product/orderConfirmation');
             exit();
         } else {
-            // Cập nhật trạng thái đơn hàng thành 'cancelled' (Thất bại/Hủy)
             $this->orderModel->updateOrderStatus($real_order_id, 'cancelled');
-
-            // Hiển thị thông báo thất bại
             echo "<div class='container mt-5 text-center'>";
             echo "<h1 class='text-danger'>Thanh toán MoMo thất bại!</h1>";
             echo "<p class='lead'>Chi tiết: " . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . " (Mã lỗi: $resultCode)</p>";
@@ -379,7 +338,6 @@ class ProductController {
         }
     }
 
-    // Hiển thị trang xác nhận đơn hàng
     public function orderConfirmation() {
         include 'app/views/product/orderConfirmation.php';
     }

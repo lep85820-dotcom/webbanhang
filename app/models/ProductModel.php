@@ -14,7 +14,6 @@ class ProductModel {
         $this->conn = $db;
     }
 
-    // Lấy tất cả sản phẩm
     public function getProducts() {
         $query = "SELECT p.*, c.name as category_name FROM " . $this->table_name . " p LEFT JOIN category c ON p.category_id = c.id ORDER BY p.id DESC";
         $stmt = $this->conn->prepare($query);
@@ -22,7 +21,6 @@ class ProductModel {
         return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 
-    // Lấy tất cả danh mục
     public function getCategories() {
         $query = "SELECT * FROM category ORDER BY name ASC";
         $stmt = $this->conn->prepare($query);
@@ -30,7 +28,6 @@ class ProductModel {
         return $stmt->fetchAll(PDO::FETCH_OBJ);
     }
 
-    // Lấy sản phẩm theo ID
     public function getProductById($id) {
         $query = "SELECT * FROM " . $this->table_name . " WHERE id = :id";
         $stmt = $this->conn->prepare($query);
@@ -39,7 +36,6 @@ class ProductModel {
         return $stmt->fetch(PDO::FETCH_OBJ);
     }
 
-    // Thêm sản phẩm
     public function addProduct($name, $description, $price, $image, $category_id) {
         $errors = [];
         if (empty($name) || strlen($name) < 10 || strlen($name) > 100) {
@@ -65,7 +61,6 @@ class ProductModel {
         return false;
     }
 
-    // Cập nhật sản phẩm
     public function updateProduct($id, $name, $description, $price, $image, $category_id) {
         $errors = [];
         if (empty($name) || strlen($name) < 10 || strlen($name) > 100) {
@@ -92,7 +87,6 @@ class ProductModel {
         return false;
     }
 
-    // Xóa sản phẩm
     public function deleteProduct($id) {
         $query = "DELETE FROM " . $this->table_name . " WHERE id = :id";
         $stmt = $this->conn->prepare($query);
